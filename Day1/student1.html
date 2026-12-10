@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Personal Details Form</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            margin: 0;
+            padding: 40px 15px;
+        }
+
+        form {
+            background: white;
+            max-width: 450px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 25px;
+        }
+
+        label {
+            color: #444;
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 18px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #764ba2;
+        }
+
+        input[type="radio"] {
+            width: auto;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .submit {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .reset {
+            background: #ff6b81;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+<form>
+
+    <h2>✨ Personal Details Form</h2>
+
+    <label>Full Name:</label>
+    <input type="text" placeholder="Enter your name" required>
+
+    <label>Date of Birth:</label>
+    <input type="date" required>
+
+    <label>Gender:</label><br>
+    <input type="radio" name="gender" value="Male"> Male
+    <input type="radio" name="gender" value="Female"> Female
+    <input type="radio" name="gender" value="Other"> Other
+    <br><br>
+
+    <label>Email:</label>
+    <input type="email" placeholder="Enter email" required>
+
+    <label>Mobile Number:</label>
+    <input type="tel" placeholder="Enter mobile number">
+
+    <label>Address:</label>
+    <textarea rows="3" placeholder="Enter your address"></textarea>
+
+    <label>City:</label>
+    <input type="text" placeholder="Enter city">
+
+    <label>State:</label>
+    <input type="text" placeholder="Enter state">
+
+    <label>Qualification:</label>
+    <select>
+        <option>Select Qualification</option>
+        <option>School</option>
+        <option>Diploma</option>
+        <option>UG</option>
+        <option>PG</option>
+    </select>
+
+    <button type="submit" class="submit">
+        Submit
+    </button>
+
+    <button type="reset" class="reset">
+        Reset
+    </button>
+
+</form>
+
+</body>
+</html>
