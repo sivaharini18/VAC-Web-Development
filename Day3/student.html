@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Management</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #eaf2ff;
+    text-align: center;
+}
+
+.container {
+    background: white;
+    width: 80%;
+    margin: 40px auto;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h1 {
+    color: #5145cd;
+}
+
+input {
+    padding: 10px;
+    margin: 5px;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+}
+
+button {
+    padding: 10px;
+    background: #5145cd;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+th {
+    background: #5145cd;
+    color: white;
+}
+
+td, th {
+    padding: 12px;
+    border: 1px solid #ddd;
+}
+
+tr:nth-child(even) {
+    background: #eeeaff;
+}
+
+.delete {
+    background: #ff5252;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🎓 Student Management System</h1>
+
+<input type="text" id="name" placeholder="Student Name">
+<input type="text" id="roll" placeholder="Roll Number">
+<input type="text" id="dept" placeholder="Department">
+
+<button onclick="addStudent()">Add Student</button>
+
+<br><br>
+
+<input type="text" id="search"
+placeholder="Search Student" onkeyup="searchStudent()">
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Roll No</th>
+<th>Department</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="studentList"></tbody>
+</table>
+
+</div>
+
+<script>
+
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+function displayStudents(data = students) {
+    let output = "";
+
+    data.forEach(student => {
+        output += `
+        <tr>
+        <td>${student.name}</td>
+        <td>${student.roll}</td>
+        <td>${student.dept}</td>
+        <td><button class="delete"
+        onclick="deleteStudent('${student.roll}')">Delete</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("studentList").innerHTML = output;
+}
+
+function addStudent() {
+    let name = document.getElementById("name").value.trim();
+    let roll = document.getElementById("roll").value.trim();
+    let dept = document.getElementById("dept").value.trim();
+
+    if (!name || !roll || !dept) {
+        alert("Fill all details!");
+        return;
+    }
+
+    if (students.some(s => s.roll === roll)) {
+        alert("Roll number already exists!");
+        return;
+    }
+
+    students.push({name, roll, dept});
+
+    localStorage.setItem("students", JSON.stringify(students));
+    displayStudents();
+
+    document.getElementById("name").value = "";
+    document.getElementById("roll").value = "";
+    document.getElementById("dept").value = "";
+}
+
+function searchStudent() {
+    let value = document.getElementById("search").value.toLowerCase();
+
+    let result = students.filter(s =>
+        s.name.toLowerCase().includes(value) ||
+        s.roll.toLowerCase().includes(value)
+    );
+
+    displayStudents(result);
+}
+
+function deleteStudent(roll) {
+    students = students.filter(s => s.roll !== roll);
+
+    localStorage.setItem("students", JSON.stringify(students));
+    displayStudents();
+}
+
+displayStudents();
+
+</script>
+
+</body>
+</html>
