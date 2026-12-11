@@ -1,0 +1,167 @@
+
+import React, { useState } from "react";
+
+export default function App() {
+  const [started, setStarted] = useState(false);
+  const [landed, setLanded] = useState(false);
+
+  const start = () => {
+    setStarted(false);
+    setLanded(false);
+    setTimeout(() => setStarted(true), 100);
+  };
+
+  return (
+    <div className="airport">
+      <style>{`
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial; }
+
+        .airport {
+          min-height: 100vh;
+          overflow: hidden;
+          text-align: center;
+          color: white;
+          background: linear-gradient(#102c65,#278cc4,#b2e9ef);
+          padding-top: 20px;
+        }
+
+        h1 {
+          letter-spacing: 4px;
+          text-shadow: 2px 3px 8px black;
+        }
+
+        .info {
+          background: #ffffff25;
+          width: 85%;
+          max-width: 450px;
+          margin: 15px auto;
+          padding: 12px;
+          border-radius: 15px;
+        }
+
+        .cloud {
+          position: absolute;
+          font-size: 55px;
+          animation: move 12s linear infinite alternate;
+        }
+
+        .c1 { top: 150px; left: 5%; }
+        .c2 { top: 220px; right: 8%; animation-delay: 2s; }
+        .c3 { top: 95px; left: 65%; animation-delay: 4s; }
+
+        @keyframes move {
+          from { transform: translateX(0); }
+          to { transform: translateX(70px); }
+        }
+
+        .tower {
+          position: absolute;
+          bottom: 140px;
+          left: 8%;
+          font-size: 75px;
+        }
+
+        .terminal {
+          position: absolute;
+          bottom: 140px;
+          right: 7%;
+          font-size: 65px;
+        }
+
+        .runway {
+          position: relative;
+          height: 145px;
+          background: #292d35;
+          border-top: 5px solid white;
+          margin-top: 30px;
+        }
+
+        .line {
+          position: absolute;
+          top: 65px;
+          width: 100%;
+          border-top: 5px dashed white;
+        }
+
+        .plane {
+          position: absolute;
+          left: 5%;
+          top: -65px;
+          font-size: 65px;
+          z-index: 5;
+        }
+
+        .takeoff {
+          animation: fly 5s ease-in forwards;
+        }
+
+        @keyframes fly {
+          0% { left: 5%; top: -65px; transform: rotate(0); }
+          30% { left: 35%; top: -65px; }
+          55% { left: 60%; top: -120px; transform: rotate(-15deg); }
+          100% { left: 110%; top: -300px; transform: rotate(-20deg); }
+        }
+
+        button {
+          margin: 20px 8px;
+          padding: 14px 25px;
+          border: none;
+          border-radius: 30px;
+          font-weight: bold;
+          font-size: 16px;
+          cursor: pointer;
+          background: linear-gradient(45deg,#ff512f,#ffb347);
+          color: white;
+          box-shadow: 0 4px 12px #222;
+        }
+
+        button:hover { transform: scale(1.08); }
+
+        .status {
+          font-size: 19px;
+          font-weight: bold;
+          margin-top: 18px;
+        }
+      `}</style>
+
+      <h1>🌍 SKY WORLD AIRLINES</h1>
+      <p>Experience The Journey Beyond The Sky ✈️</p>
+
+      <div className="info">
+        <h3>FLIGHT : SW 2026</h3>
+        <p>FROM : CHENNAI</p>
+        <p>TO : LONDON</p>
+        <p>STATUS : {started ? "TAKING OFF 🟢" : "BOARDING READY 🟡"}</p>
+      </div>
+
+      <div className="cloud c1">☁️</div>
+      <div className="cloud c2">☁️</div>
+      <div className="cloud c3">☁️</div>
+
+      <div className="tower">🗼</div>
+      <div className="terminal">🏢</div>
+
+      <div className="runway">
+        <div className="line"></div>
+        <div className={started ? "plane takeoff" : "plane"}>
+          ✈️
+        </div>
+      </div>
+
+      <div className="status">
+        {landed ? "🎉 Welcome to London!" :
+         started ? "🚀 Flight is taking off..." :
+         "🛫 READY FOR DEPARTURE"}
+      </div>
+
+      <button onClick={start}>✈️ START FLIGHT</button>
+      <button onClick={() => {
+        setStarted(false);
+        setLanded(false);
+      }}>🔄 RESET</button>
+
+      <p>Thank you for choosing Sky World Airlines ❤️</p>
+    </div>
+  );
+}
