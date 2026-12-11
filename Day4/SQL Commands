@@ -1,0 +1,76 @@
+CREATE TABLE Faculty_18 (
+    Faculty_ID INT PRIMARY KEY,
+    Faculty_Name VARCHAR(50),
+    Department VARCHAR(30),
+    Salary INT
+);
+
+SELECT * FROM Faculty_18;
+
+CREATE TABLE Student (
+    Student_ID INT PRIMARY KEY,
+    Student_Name VARCHAR(50),
+    Department VARCHAR(30),
+    Age VARCHAR(10),
+    Mobile_Number VARCHAR(15)
+);
+
+SELECT * FROM Student;
+
+INSERT INTO Student VALUES
+(101, 'Arun', 'IT', '21', '9876543210'),
+(102, 'Bala', 'CSE', '21', '9876543211'),
+(103, 'Anu', 'AIDS', '19', '9876543212');
+
+INSERT INTO Student (Student_ID, Student_Name)
+VALUES (104, 'Divya');
+
+SELECT Student_Name, Department
+FROM Student;
+
+SELECT *
+FROM Student
+WHERE Age > 20 AND Department = 'IT';
+
+SELECT *
+FROM Student
+ORDER BY Student_Name ASC;
+
+SELECT Student_Name
+FROM Student
+WHERE Student_Name LIKE 'A%';
+
+SELECT DISTINCT Department
+FROM Student;
+
+UPDATE Student
+SET Department = 'AIDS', Age = '22'
+WHERE Student_ID = 102;
+
+ALTER TABLE Student
+ALTER COLUMN Age INT;
+
+ALTER TABLE Student
+DROP COLUMN Mobile_Number;
+
+DROP TABLE Faculty_18;
+
+IF DATABASE_PRINCIPAL_ID('user1') IS NULL
+    CREATE USER user1 WITHOUT LOGIN;
+
+GRANT SELECT ON Student TO user1;
+
+REVOKE SELECT ON Student FROM user1;
+
+BEGIN TRANSACTION;
+
+DELETE FROM Student
+WHERE Student_ID = 101;
+
+ROLLBACK;
+
+SELECT COUNT(*) AS Total_Students
+FROM Student;
+
+SELECT AVG(Age) AS Average_Age
+FROM Student;
