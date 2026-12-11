@@ -1,0 +1,152 @@
+
+import React, { useState } from "react";
+
+export default function App() {
+  const [fly, setFly] = useState(false);
+
+  function takeOff() {
+    setFly(false);
+    setTimeout(() => setFly(true), 100);
+  }
+
+  function reset() {
+    setFly(false);
+  }
+
+  return (
+    <div style={styles.page}>
+      <h1>✈️ SKYLINE AIRWAYS</h1>
+      <p>Welcome to the World of Flying!</p>
+
+      <div style={styles.sun}>☀️</div>
+
+      <div style={styles.cloud1}>☁️</div>
+      <div style={styles.cloud2}>☁️</div>
+      <div style={styles.cloud3}>☁️</div>
+
+      <div style={styles.sky}>
+        <div className={fly ? "plane fly" : "plane"}>
+          ✈️
+        </div>
+      </div>
+
+      <div style={styles.runway}>
+        <div style={styles.road}></div>
+        <div style={styles.stripes}>
+          ━━━━━━━ ━━━━━━━ ━━━━━━━
+        </div>
+      </div>
+
+      <h2>
+        {fly ? "🎉 FLIGHT SUCCESSFULLY TAKEN OFF!" :
+          "READY FOR TAKE OFF"}
+      </h2>
+
+      <div>
+        <button onClick={takeOff}>🚀 TAKE OFF</button>
+        <button onClick={reset}>🔄 RESET</button>
+      </div>
+
+      <style>{`
+        * {
+          box-sizing: border-box;
+        }
+
+        body {
+          margin: 0;
+          font-family: Arial;
+        }
+
+        .plane {
+          position: absolute;
+          left: 5%;
+          bottom: 0;
+          font-size: 85px;
+          transition: all 5s ease-in;
+          z-index: 5;
+        }
+
+        .plane.fly {
+          left: 85%;
+          bottom: 100%;
+          transform: rotate(-25deg);
+        }
+
+        button {
+          padding: 13px 25px;
+          margin: 12px;
+          border: none;
+          border-radius: 25px;
+          background: linear-gradient(45deg,#ff512f,#dd2476);
+          color: white;
+          font-size: 16px;
+          font-weight: bold;
+          cursor: pointer;
+        }
+
+        button:hover {
+          transform: scale(1.1);
+        }
+      `}</style>
+    </div>
+  );
+}
+
+const styles = {
+  page: {
+    height: "100vh",
+    overflow: "hidden",
+    textAlign: "center",
+    position: "relative",
+    background: "linear-gradient(#1769aa,#64c7e8,#d4f4ff)",
+    color: "white",
+    paddingTop: "20px"
+  },
+  sun: {
+    position: "absolute",
+    right: "12%",
+    top: "100px",
+    fontSize: "65px"
+  },
+  cloud1: {
+    position: "absolute",
+    left: "10%",
+    top: "130px",
+    fontSize: "65px"
+  },
+  cloud2: {
+    position: "absolute",
+    right: "20%",
+    top: "240px",
+    fontSize: "65px"
+  },
+  cloud3: {
+    position: "absolute",
+    left: "55%",
+    top: "100px",
+    fontSize: "55px"
+  },
+  sky: {
+    height: "45%",
+    position: "relative"
+  },
+  runway: {
+    height: "145px",
+    background: "#292d35",
+    borderTop: "5px solid white",
+    position: "relative"
+  },
+  road: {
+    position: "absolute",
+    top: "65px",
+    width: "100%",
+    borderTop: "5px dashed white"
+  },
+  stripes: {
+    position: "absolute",
+    top: "105px",
+    width: "100%",
+    color: "#ffdf5d",
+    fontSize: "20px"
+  }
+};
