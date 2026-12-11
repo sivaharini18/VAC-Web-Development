@@ -1,0 +1,106 @@
+IF OBJECT_ID('Course_03', 'U') IS NULL
+BEGIN
+    CREATE TABLE Course_03 (
+        Course_ID INT PRIMARY KEY,
+        Course_Name VARCHAR(50) NOT NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Course_03 WHERE Course_ID = 101)
+INSERT INTO Course_03 VALUES (101, 'Java');
+
+IF NOT EXISTS (SELECT 1 FROM Course_03 WHERE Course_ID = 102)
+INSERT INTO Course_03 VALUES (102, 'Python');
+
+IF NOT EXISTS (SELECT 1 FROM Course_03 WHERE Course_ID = 103)
+INSERT INTO Course_03 VALUES (103, 'C Programming');
+
+IF NOT EXISTS (SELECT 1 FROM Course_03 WHERE Course_ID = 104)
+INSERT INTO Course_03 VALUES (104, 'DBMS');
+
+IF NOT EXISTS (SELECT 1 FROM Course_03 WHERE Course_ID = 105)
+INSERT INTO Course_03 VALUES (105, 'HTML');
+
+SELECT * FROM Course_03;
+
+IF OBJECT_ID('Enrollment_02', 'U') IS NULL
+BEGIN
+    CREATE TABLE Enrollment_02 (
+        Enrollment_ID INT PRIMARY KEY,
+        Student_ID INT,
+        FOREIGN KEY (Student_ID)
+        REFERENCES Students_11(Student_ID)
+    );
+END;
+
+SELECT * FROM Enrollment_02;
+
+IF OBJECT_ID('Department', 'U') IS NULL
+BEGIN
+    CREATE TABLE Department (
+        Dept_ID INT PRIMARY KEY,
+        Dept_Name VARCHAR(30)
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Department WHERE Dept_ID = 10)
+INSERT INTO Department VALUES (10, 'CSE');
+
+IF NOT EXISTS (SELECT 1 FROM Department WHERE Dept_ID = 20)
+INSERT INTO Department VALUES (20, 'ECE');
+
+IF NOT EXISTS (SELECT 1 FROM Department WHERE Dept_ID = 30)
+INSERT INTO Department VALUES (30, 'CSBS');
+
+IF NOT EXISTS (SELECT 1 FROM Department WHERE Dept_ID = 40)
+INSERT INTO Department VALUES (40, 'Mechanical');
+
+IF NOT EXISTS (SELECT 1 FROM Department WHERE Dept_ID = 50)
+INSERT INTO Department VALUES (50, 'IT');
+
+SELECT * FROM Department;
+
+IF OBJECT_ID('Employee', 'U') IS NULL
+BEGIN
+    CREATE TABLE Employee (
+        ID INT PRIMARY KEY,
+        Name VARCHAR(30),
+        Salary INT,
+        Department VARCHAR(30)
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Employee WHERE ID = 201)
+INSERT INTO Employee VALUES (201, 'Ravi', 25000, 'HR');
+
+IF NOT EXISTS (SELECT 1 FROM Employee WHERE ID = 202)
+INSERT INTO Employee VALUES (202, 'Arun', 30000, 'CSE');
+
+IF NOT EXISTS (SELECT 1 FROM Employee WHERE ID = 203)
+INSERT INTO Employee VALUES (203, 'Bala', 28000, 'ECE');
+
+IF NOT EXISTS (SELECT 1 FROM Employee WHERE ID = 204)
+INSERT INTO Employee VALUES (204, 'Divya', 35000, 'HR');
+
+SELECT *
+FROM Employee
+WHERE Department = 'CSE';
+
+UPDATE Employee
+SET Department = 'Finance'
+WHERE ID = 201;
+
+SELECT * FROM Employee;
+
+IF OBJECT_ID('Student_Data', 'U') IS NULL
+BEGIN
+    CREATE TABLE Student_Data (
+        Student_ID INT PRIMARY KEY,
+        Student_Name VARCHAR(50),
+        Date_of_Birth DATE,
+        Gender CHAR(1),
+        Fees DECIMAL(10,2)
+    );
+END;
+
+SELECT * FROM Student_Data;
