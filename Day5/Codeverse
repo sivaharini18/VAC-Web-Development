@@ -1,0 +1,1009 @@
+import React, { useState, useEffect, useRef } from "react";
+
+const LEVELS = [
+  { range: 20, name: "ROOKIE" },
+  { range: 50, name: "HACKER" },
+  { range: 100, name: "PRO HACKER" },
+  { range: 200, name: "ELITE" },
+  { range: 500, name: "CYBER LEGEND" }
+];
+
+export default function App() {
+  const [screen, setScreen] = useState("home");
+  const [level, setLevel] = useState(0);
+  const [secret, setSecret] = useState(0);
+  const [guess, setGuess] = useState("");
+  const [lives, setLives] = useState(5);
+  const [attempts, setAttempts] = useState(0);
+  const [score, setScore] = useState(0);
+  const [hint, setHint] = useState("");
+  const [history, setHistory] = useState([]);
+  const [message, setMessage] = useState("SYSTEM READY");
+  const [soundOn, setSoundOn] = useState(true);
+
+  const [best, setBest] = useState(
+    Number(localStorage.getItem("gvBest")) || 0
+  );
+
+  const [leaderboard, setLeaderboard] = useState(
+    JSON.parse(localStorage.getItem("gvBoard") || "[]")
+  );
+
+  const audioRef = useRef(null);
+
+  // =================================
+  // PROFESSIONAL CYBER SOUND ENGINE
+  // =================================
+
+  const playSound = (type) => {
+    if (!soundOn) return;
+
+    try {
+      const AudioContext =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!audioRef.current) {
+        audioRef.current = new AudioContext();
+      }
+
+      const ctx = audioRef.current;
+
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+
+      const master = ctx.createGain();
+      master.gain.value = 0.35;
+      master.connect(ctx.destination);
+
+      const tone = (
+        freq,
+        start,
+        duration,
+        wave = "sine",
+        volume = 0.3
+      ) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = wave;
+
+        osc.frequency.setValueAtTime(
+          freq,
+          ctx.currentTime + start
+        );
+
+        gain.gain.setValueAtTime(
+          0.001,
+          ctx.currentTime + start
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+          volume,
+          ctx.currentTime + start + 0.03
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + start + duration
+        );
+
+        osc.connect(gain);
+        gain.connect(master);
+
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration + 0.05);
+      };
+
+      const sweep = (
+        from,
+        to,
+        start,
+        duration,
+        wave = "sawtooth"
+      ) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = wave;
+
+        osc.frequency.setValueAtTime(
+          from,
+          ctx.currentTime + start
+        );
+
+        osc.frequency.exponentialRampToValueAtTime(
+          to,
+          ctx.currentTime + start + duration
+        );
+
+        gain.gain.setValueAtTime(
+          0.001,
+          ctx.currentTime + start
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+          0.25,
+          ctx.currentTime + start + 0.04
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + start + duration
+        );
+
+        osc.connect(gain);
+        gain.connect(master);
+
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration + 0.05);
+      };
+
+      switch (type) {
+        case "click":
+          tone(900, 0, 0.07, "square", 0.12);
+          tone(1400, 0.04, 0.06, "sine", 0.08);
+          break;
+
+        case "start":
+          sweep(65, 220, 0, 0.7);
+          tone(110, 0.15, 0.8, "sine", 0.25);
+          tone(440, 0.75, 0.2, "triangle", 0.18);
+          tone(660, 0.95, 0.3, "triangle", 0.2);
+          tone(880, 1.2, 0.4, "sine", 0.2);
+          break;
+
+        case "correct":
+          tone(523, 0, 0.25, "triangle", 0.3);
+          tone(659, 0.12, 0.3, "triangle", 0.3);
+          tone(784, 0.24, 0.35, "triangle", 0.3);
+          tone(1047, 0.4, 0.6, "sine", 0.28);
+          break;
+
+        case "wrong":
+          sweep(260, 75, 0, 0.35, "sawtooth");
+          tone(85, 0.12, 0.4, "triangle", 0.3);
+          tone(120, 0.2, 0.18, "square", 0.12);
+          break;
+
+        case "hint":
+          sweep(180, 1200, 0, 0.35, "sine");
+          tone(880, 0.38, 0.12, "sine", 0.2);
+          tone(1320, 0.52, 0.2, "sine", 0.2);
+          break;
+
+        case "level":
+          tone(392, 0, 0.25, "triangle", 0.25);
+          tone(523, 0.18, 0.3, "triangle", 0.28);
+          tone(659, 0.36, 0.3, "triangle", 0.3);
+          tone(784, 0.54, 0.7, "sine", 0.32);
+          tone(1047, 0.8, 0.8, "sine", 0.25);
+          break;
+
+        case "gameover":
+          sweep(400, 55, 0, 1.1, "sawtooth");
+          tone(110, 0.3, 0.9, "sine", 0.3);
+          tone(73, 0.75, 1.1, "triangle", 0.25);
+          break;
+
+        default:
+          tone(600, 0, 0.1);
+      }
+
+      setTimeout(() => {
+        master.disconnect();
+      }, 3000);
+
+    } catch (error) {
+      console.log("Sound unavailable:", error);
+    }
+  };
+
+  // =================================
+  // GAME FUNCTIONS
+  // =================================
+
+  const startLevel = (index) => {
+    setLevel(index);
+    setSecret(
+      Math.floor(Math.random() * LEVELS[index].range) + 1
+    );
+
+    setLives(5);
+    setAttempts(0);
+    setGuess("");
+    setHint("");
+    setHistory([]);
+    setMessage("SYSTEM READY. ENTER YOUR GUESS.");
+    setScreen("game");
+  };
+
+  const startGame = () => {
+    playSound("start");
+    setScore(0);
+    startLevel(0);
+  };
+
+  const saveResult = (finalScore) => {
+    const newBest = Math.max(best, finalScore);
+
+    setBest(newBest);
+    localStorage.setItem("gvBest", newBest);
+
+    const updated = [
+      ...leaderboard,
+      {
+        name: "PLAYER",
+        score: finalScore,
+        date: new Date().toLocaleDateString()
+      }
+    ]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+
+    setLeaderboard(updated);
+    localStorage.setItem("gvBoard", JSON.stringify(updated));
+  };
+
+  const handleGuess = () => {
+    const number = Number(guess);
+
+    if (
+      guess.trim() === "" ||
+      !Number.isInteger(number) ||
+      number < 1 ||
+      number > LEVELS[level].range
+    ) {
+      setMessage(
+        `ENTER A NUMBER BETWEEN 1 AND ${LEVELS[level].range}`
+      );
+      return;
+    }
+
+    if (history.some((item) => item.number === number)) {
+      setMessage("YOU ALREADY TRIED THIS NUMBER!");
+      return;
+    }
+
+    const newAttempts = attempts + 1;
+
+    const newHistory = [
+      ...history,
+      {
+        number,
+        result:
+          number === secret
+            ? "CORRECT"
+            : number < secret
+            ? "TOO LOW"
+            : "TOO HIGH"
+      }
+    ];
+
+    setAttempts(newAttempts);
+    setHistory(newHistory);
+    setGuess("");
+    setHint("");
+
+    if (number === secret) {
+      playSound("correct");
+
+      const earned = Math.max(
+        100 - (newAttempts - 1) * 10,
+        30
+      );
+
+      const newScore = score + earned;
+
+      setScore(newScore);
+      setMessage(`ACCESS GRANTED! +${earned} POINTS`);
+
+      if (level === LEVELS.length - 1) {
+        saveResult(newScore);
+        setScreen("complete");
+      } else {
+        setScreen("won");
+      }
+
+      return;
+    }
+
+    playSound("wrong");
+
+    const remaining = lives - 1;
+    setLives(remaining);
+
+    setMessage(
+      number < secret
+        ? "TOO LOW! TRY HIGHER."
+        : "TOO HIGH! TRY LOWER."
+    );
+
+    if (remaining === 0) {
+      playSound("gameover");
+      saveResult(score);
+      setScreen("lost");
+    }
+  };
+
+  const getHint = () => {
+    if (hint) return;
+
+    playSound("hint");
+
+    setScore((old) => Math.max(0, old - 10));
+
+    setHint(
+      secret % 2 === 0
+        ? "HINT: THE SECRET NUMBER IS EVEN."
+        : "HINT: THE SECRET NUMBER IS ODD."
+    );
+  };
+
+  const retry = () => {
+    playSound("click");
+    startLevel(level);
+  };
+
+  const nextLevel = () => {
+    playSound("level");
+    startLevel(level + 1);
+  };
+
+  const goHome = () => {
+    playSound("click");
+    setScreen("home");
+  };
+
+  // Keyboard ENTER support
+  useEffect(() => {
+    const handleKey = (event) => {
+      if (event.key === "Enter" && screen === "game") {
+        handleGuess();
+      }
+    };
+
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+    };
+  });
+
+  // =================================
+  // USER INTERFACE
+  // =================================
+
+  return (
+    <div className="app">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+        * { box-sizing: border-box; }
+
+        body {
+          margin: 0;
+          background: #030609;
+        }
+
+        .app {
+          min-height: 100vh;
+          padding: 25px 18px;
+          color: #eafff7;
+          font-family: 'Rajdhani', sans-serif;
+          background:
+            radial-gradient(ellipse at top, #10352e 0%, transparent 55%),
+            radial-gradient(ellipse at bottom right, #101b3b 0%, transparent 45%),
+            #030609;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .app:before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          opacity: .15;
+          background-image:
+            linear-gradient(#00ff9d22 1px, transparent 1px),
+            linear-gradient(90deg, #00ff9d22 1px, transparent 1px);
+          background-size: 40px 40px;
+        }
+
+        .container {
+          position: relative;
+          z-index: 1;
+          max-width: 850px;
+          margin: auto;
+        }
+
+        .topbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #00ff9d33;
+          padding: 12px 0 20px;
+          margin-bottom: 45px;
+        }
+
+        .logo {
+          font-family: 'Orbitron';
+          font-weight: 900;
+          color: #00ff9d;
+          font-size: 22px;
+          letter-spacing: 3px;
+          text-shadow: 0 0 15px #00ff9d88;
+        }
+
+        .sound {
+          border: 1px solid #00ff9d66;
+          background: #00ff9d0d;
+          color: #00ff9d;
+          padding: 10px 15px;
+          cursor: pointer;
+          border-radius: 8px;
+          font-family: 'Orbitron';
+          font-size: 10px;
+        }
+
+        .hero {
+          text-align: center;
+          padding: 35px 10px;
+          animation: appear .7s ease;
+        }
+
+        @keyframes appear {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tag {
+          color: #00ff9d;
+          letter-spacing: 5px;
+          font-family: 'Orbitron';
+          font-size: 11px;
+        }
+
+        h1 {
+          font-family: 'Orbitron';
+          font-size: clamp(38px, 9vw, 76px);
+          margin: 25px 0 10px;
+          color: white;
+          text-shadow: 0 0 25px #00ff9d66;
+          letter-spacing: 5px;
+        }
+
+        h1 span { color: #00ff9d; }
+
+        .subtitle {
+          color: #9ebbb0;
+          font-size: 19px;
+          letter-spacing: 2px;
+        }
+
+        .panel {
+          background: linear-gradient(145deg, #0b1918ee, #07101bee);
+          border: 1px solid #00ff9d55;
+          border-radius: 18px;
+          padding: 30px;
+          box-shadow: 0 0 35px #00ff9d12;
+          margin: 20px auto;
+          max-width: 650px;
+        }
+
+        .btn {
+          border: 1px solid #00ff9d;
+          background: #00ff9d;
+          color: #03100b;
+          padding: 15px 30px;
+          font-family: 'Orbitron';
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 2px;
+          border-radius: 7px;
+          cursor: pointer;
+          transition: .25s;
+          margin: 8px;
+        }
+
+        .btn:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 0 25px #00ff9d88;
+        }
+
+        .btn.secondary {
+          background: transparent;
+          color: #00ff9d;
+        }
+
+        .btn:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
+        .stats {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          margin: 20px 0;
+        }
+
+        .stat {
+          border: 1px solid #00ff9d33;
+          background: #00ff9d09;
+          border-radius: 10px;
+          padding: 15px 5px;
+          text-align: center;
+        }
+
+        .stat small {
+          display: block;
+          color: #86a69a;
+          letter-spacing: 2px;
+          font-size: 11px;
+        }
+
+        .stat strong {
+          display: block;
+          font-family: 'Orbitron';
+          font-size: 24px;
+          color: #00ff9d;
+          margin-top: 8px;
+        }
+
+        .game-title {
+          font-family: 'Orbitron';
+          color: #00ff9d;
+          text-align: center;
+          letter-spacing: 3px;
+          font-size: 19px;
+        }
+
+        .message {
+          text-align: center;
+          color: #00ff9d;
+          letter-spacing: 2px;
+          font-weight: bold;
+          font-size: 17px;
+          min-height: 28px;
+          margin: 20px 0;
+        }
+
+        .guess-input {
+          display: block;
+          width: 100%;
+          max-width: 300px;
+          margin: 20px auto;
+          padding: 18px;
+          border-radius: 8px;
+          border: 1px solid #00ff9d88;
+          background: #020908;
+          color: #00ff9d;
+          font-family: 'Orbitron';
+          font-size: 25px;
+          text-align: center;
+          outline: none;
+        }
+
+        .guess-input:focus {
+          box-shadow: 0 0 20px #00ff9d44;
+        }
+
+        .lives {
+          text-align: center;
+          font-size: 25px;
+          letter-spacing: 8px;
+          margin: 15px;
+        }
+
+        .hint {
+          color: #f8d76b;
+          text-align: center;
+          letter-spacing: 1px;
+          font-weight: bold;
+        }
+
+        .history {
+          margin-top: 25px;
+          border-top: 1px solid #00ff9d22;
+          padding-top: 15px;
+        }
+
+        .history-item {
+          display: flex;
+          justify-content: space-between;
+          padding: 9px 12px;
+          margin: 6px 0;
+          border-radius: 6px;
+          background: #00ff9d0b;
+          font-size: 15px;
+        }
+
+        .history-item span:last-child {
+          color: #00ff9d;
+          font-weight: bold;
+        }
+
+        .level-dots {
+          display: flex;
+          justify-content: center;
+          gap: 10px;
+          margin: 20px;
+        }
+
+        .dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: #25443b;
+        }
+
+        .dot.active {
+          background: #00ff9d;
+          box-shadow: 0 0 12px #00ff9d;
+        }
+
+        .result {
+          text-align: center;
+          padding: 35px 5px;
+        }
+
+        .result h2 {
+          font-family: 'Orbitron';
+          color: #00ff9d;
+          font-size: 27px;
+          letter-spacing: 3px;
+        }
+
+        .result .big {
+          font-family: 'Orbitron';
+          font-size: 48px;
+          color: white;
+          margin: 15px;
+        }
+
+        .leaderboard {
+          margin-top: 25px;
+          text-align: left;
+        }
+
+        .leaderboard h3 {
+          font-family: 'Orbitron';
+          color: #00ff9d;
+          font-size: 15px;
+          text-align: center;
+        }
+
+        .board-row {
+          display: flex;
+          justify-content: space-between;
+          border-bottom: 1px solid #00ff9d22;
+          padding: 10px;
+        }
+
+        .footer {
+          text-align: center;
+          color: #526e62;
+          margin-top: 35px;
+          font-size: 12px;
+          letter-spacing: 3px;
+        }
+
+        @media(max-width: 500px) {
+          .panel { padding: 20px 13px; }
+          .stats { gap: 6px; }
+          .stat strong { font-size: 18px; }
+          .btn { padding: 13px 18px; }
+          .topbar { margin-bottom: 20px; }
+        }
+      `}</style>
+
+      <div className="container">
+
+        <div className="topbar">
+          <div className="logo">⚡ GUESSVERSE</div>
+
+          <button
+            className="sound"
+            onClick={() => {
+              if (!soundOn) {
+                setSoundOn(true);
+              } else {
+                setSoundOn(false);
+              }
+            }}
+          >
+            {soundOn ? "♫ SOUND ON" : "♫ SOUND OFF"}
+          </button>
+        </div>
+
+        {/* HOME SCREEN */}
+
+        {screen === "home" && (
+          <div className="hero">
+            <div className="tag">[ SYSTEM ONLINE ]</div>
+
+            <h1>GUESS<span>VERSE</span></h1>
+
+            <p className="subtitle">
+              THINK FAST. GUESS SMART. BE THE LEGEND.
+            </p>
+
+            <div className="panel">
+              <p className="tag">MISSION BRIEFING</p>
+
+              <h2 className="game-title">
+                CAN YOU HACK THE NUMBER?
+              </h2>
+
+              <p style={{ color: "#a8c5b9", lineHeight: 1.8 }}>
+                The AI has selected a secret number.
+                Find it before your 5 lives run out.
+                Complete all 5 levels and become a CYBER LEGEND!
+              </p>
+
+              <div className="stats">
+                <div className="stat">
+                  <small>LEVELS</small>
+                  <strong>05</strong>
+                </div>
+
+                <div className="stat">
+                  <small>LIVES</small>
+                  <strong>05</strong>
+                </div>
+
+                <div className="stat">
+                  <small>BEST</small>
+                  <strong>{best}</strong>
+                </div>
+              </div>
+
+              <button className="btn" onClick={startGame}>
+                ▶ START MISSION
+              </button>
+
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  playSound("click");
+                  setScreen("leaderboard");
+                }}
+              >
+                🏆 LEADERBOARD
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* GAME SCREEN */}
+
+        {screen === "game" && (
+          <div className="panel">
+            <div className="tag" style={{ textAlign: "center" }}>
+              [ LEVEL {level + 1} / 5 ]
+            </div>
+
+            <h2 className="game-title">
+              {LEVELS[level].name}
+            </h2>
+
+            <div className="level-dots">
+              {LEVELS.map((item, index) => (
+                <div
+                  key={item.name}
+                  className={`dot ${index <= level ? "active" : ""}`}
+                />
+              ))}
+            </div>
+
+            <div className="stats">
+              <div className="stat">
+                <small>SCORE</small>
+                <strong>{score}</strong>
+              </div>
+
+              <div className="stat">
+                <small>ATTEMPTS</small>
+                <strong>{attempts}</strong>
+              </div>
+
+              <div className="stat">
+                <small>RANGE</small>
+                <strong>1-{LEVELS[level].range}</strong>
+              </div>
+            </div>
+
+            <div className="lives">
+              {"❤️".repeat(lives)}
+              {"🖤".repeat(5 - lives)}
+            </div>
+
+            <p className="message">{message}</p>
+
+            <input
+              className="guess-input"
+              type="number"
+              min="1"
+              max={LEVELS[level].range}
+              placeholder="?"
+              value={guess}
+              onChange={(e) => setGuess(e.target.value)}
+            />
+
+            <div style={{ textAlign: "center" }}>
+              <button className="btn" onClick={handleGuess}>
+                ⚡ SUBMIT GUESS
+              </button>
+
+              <button
+                className="btn secondary"
+                onClick={getHint}
+                disabled={!!hint}
+              >
+                💡 GET HINT (-10)
+              </button>
+            </div>
+
+            {hint && <p className="hint">{hint}</p>}
+
+            <div className="history">
+              <p className="tag">GUESS HISTORY</p>
+
+              {history.length === 0 ? (
+                <p style={{ color: "#66877a" }}>
+                  No attempts yet. Start guessing!
+                </p>
+              ) : (
+                history.slice().reverse().map((item, index) => (
+                  <div className="history-item" key={index}>
+                    <span>GUESS: {item.number}</span>
+                    <span>{item.result}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* LEVEL WIN */}
+
+        {screen === "won" && (
+          <div className="panel result">
+            <div style={{ fontSize: 65 }}>🎉</div>
+
+            <h2>ACCESS GRANTED!</h2>
+
+            <p className="subtitle">
+              YOU CRACKED THE CODE!
+            </p>
+
+            <div className="big">
+              +{Math.max(100 - (attempts - 1) * 10, 30)}
+            </div>
+
+            <p>POINTS EARNED</p>
+            <p>Attempts used: {attempts}</p>
+
+            <button className="btn" onClick={nextLevel}>
+              NEXT LEVEL →
+            </button>
+          </div>
+        )}
+
+        {/* GAME OVER */}
+
+        {screen === "lost" && (
+          <div className="panel result">
+            <div style={{ fontSize: 65 }}>💻</div>
+
+            <h2>SYSTEM LOCKED</h2>
+
+            <p className="subtitle">
+              DON'T GIVE UP. TRY AGAIN!
+            </p>
+
+            <p>The secret number was:</p>
+
+            <div className="big">{secret}</div>
+
+            <p>Current score: {score}</p>
+
+            <button className="btn" onClick={retry}>
+              ↻ RETRY LEVEL
+            </button>
+
+            <button className="btn secondary" onClick={goHome}>
+              HOME
+            </button>
+          </div>
+        )}
+
+        {/* GAME COMPLETED */}
+
+        {screen === "complete" && (
+          <div className="panel result">
+            <div style={{ fontSize: 75 }}>🏆</div>
+
+            <h2>CYBER LEGEND!</h2>
+
+            <p className="subtitle">
+              ALL FIVE LEVELS COMPLETED!
+            </p>
+
+            <div className="big">{score}</div>
+
+            <p>FINAL SCORE</p>
+            <p>Best score: {best}</p>
+
+            <button
+              className="btn"
+              onClick={() => {
+                playSound("click");
+                setScreen("leaderboard");
+              }}
+            >
+              🏆 VIEW LEADERBOARD
+            </button>
+
+            <button className="btn secondary" onClick={goHome}>
+              HOME
+            </button>
+          </div>
+        )}
+
+        {/* LEADERBOARD */}
+
+        {screen === "leaderboard" && (
+          <div className="panel">
+            <div className="result">
+              <div style={{ fontSize: 55 }}>🏆</div>
+
+              <h2>LEADERBOARD</h2>
+
+              <p className="subtitle">
+                TOP CYBER PLAYERS
+              </p>
+            </div>
+
+            <div className="leaderboard">
+              {leaderboard.length === 0 ? (
+                <p style={{ textAlign: "center", color: "#8ca99c" }}>
+                  No scores yet. Play your first mission!
+                </p>
+              ) : (
+                leaderboard.map((player, index) => (
+                  <div className="board-row" key={index}>
+                    <span>
+                      {["🥇", "🥈", "🥉", "4.", "5."][index]} {player.name}
+                    </span>
+
+                    <strong style={{ color: "#00ff9d" }}>
+                      {player.score} PTS
+                    </strong>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ textAlign: "center", marginTop: 25 }}>
+              <button className="btn" onClick={goHome}>
+                HOME
+              </button>
+
+              <button className="btn secondary" onClick={startGame}>
+                PLAY AGAIN
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="footer">
+          GUESSVERSE © 2026 | POWERED BY YOUR BRAIN
+        </div>
+
+      </div>
+    </div>
+  );
+}
