@@ -1,0 +1,299 @@
+import React, { useEffect, useRef } from "react";
+
+export default function App() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+
+    let width, height;
+    let animationId;
+    let bubbles = [];
+    let lastTime = 0;
+
+    const colors = [
+      "#ff6b9d",
+      "#a78bfa",
+      "#38bdf8",
+      "#34d399",
+      "#fbbf24",
+      "#fb923c",
+      "#e879f9"
+    ];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    class Bubble {
+      constructor(x, y, radius, color, angle, speed) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.splitCount = 0;
+        this.id = Math.random();
+      }
+
+      move() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Wall collision
+        if (this.x - this.radius < 0) {
+          this.x = this.radius;
+          this.vx *= -1;
+        }
+
+        if (this.x + this.radius > width) {
+          this.x = width - this.radius;
+          this.vx *= -1;
+        }
+
+        if (this.y - this.radius < 0) {
+          this.y = this.radius;
+          this.vy *= -1;
+        }
+
+        if (this.y + this.radius > height) {
+          this.y = height - this.radius;
+          this.vy *= -1;
+        }
+      }
+
+      draw() {
+        ctx.save();
+
+        // Bubble glow
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+
+        const gradient = ctx.createRadialGradient(
+          this.x - this.radius * 0.3,
+          this.y - this.radius * 0.3,
+          1,
+          this.x,
+          this.y,
+          this.radius
+        );
+
+        gradient.addColorStop(0, "#ffffffcc");
+        gradient.addColorStop(0.25, this.color);
+        gradient.addColorStop(1, this.color + "55");
+
+        ctx.beginPath();
+        ctx.arc(
+          this.x,
+          this.y,
+          this.radius,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // Bubble outline
+        ctx.strokeStyle = "#ffffff99";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Shine
+        ctx.beginPath();
+        ctx.arc(
+          this.x - this.radius * 0.3,
+          this.y - this.radius * 0.3,
+          this.radius * 0.16,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = "#ffffffbb";
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    function createBubble(x, y, radius, color, angle, speed) {
+      return new Bubble(x, y, radius, color, angle, speed);
+    }
+
+    function splitBubble(index) {
+      const parent = bubbles[index];
+
+      // Stop unlimited splitting
+      if (parent.splitCount >= 2 || parent.radius < 9) {
+        return;
+      }
+
+      const newRadius = parent.radius * 0.72;
+      const baseAngle = Math.atan2(parent.vy, parent.vx);
+
+      const children = [];
+
+      // Create 2 new bubbles
+      for (let i = 0; i < 2; i++) {
+        const angle =
+          baseAngle + (i === 0 ? -0.9 : 0.9);
+
+        const child = createBubble(
+          parent.x,
+          parent.y,
+          newRadius,
+          colors[Math.floor(Math.random() * colors.length)],
+          angle,
+          2.2 + Math.random() * 1.5
+        );
+
+        child.splitCount = parent.splitCount + 1;
+        children.push(child);
+      }
+
+      bubbles.splice(index, 1, ...children);
+    }
+
+    function handleCollisions() {
+      for (let i = 0; i < bubbles.length; i++) {
+        for (let j = i + 1; j < bubbles.length; j++) {
+          const a = bubbles[i];
+          const b = bubbles[j];
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (
+            distance < a.radius + b.radius &&
+            distance > 0
+          ) {
+            // Separate bubbles slightly
+            const overlap =
+              (a.radius + b.radius - distance) / 2;
+
+            const nx = dx / distance;
+            const ny = dy / distance;
+
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            // Bounce
+            const tempVx = a.vx;
+            const tempVy = a.vy;
+
+            a.vx = b.vx;
+            a.vy = b.vy;
+            b.vx = tempVx;
+            b.vy = tempVy;
+
+            // Split only one bubble per collision
+            if (a.radius >= b.radius) {
+              splitBubble(i);
+            } else {
+              splitBubble(j);
+            }
+
+            return;
+          }
+        }
+      }
+    }
+
+    function animate(time) {
+      const delta = Math.min((time - lastTime) / 16.67 || 1, 2);
+      lastTime = time;
+
+      ctx.clearRect(0, 0, width, height);
+
+      bubbles.forEach((bubble) => {
+        bubble.move();
+        bubble.draw();
+      });
+
+      handleCollisions();
+
+      animationId = requestAnimationFrame(animate);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    // Starting bubbles
+    for (let i = 0; i < 5; i++) {
+      bubbles.push(
+        createBubble(
+          Math.random() * width,
+          Math.random() * height,
+          32,
+          colors[i],
+          Math.random() * Math.PI * 2,
+          2
+        )
+      );
+    }
+
+    animationId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return (
+    <div style={styles.container}>
+      <canvas ref={canvasRef} style={styles.canvas} />
+
+      <div style={styles.heading}>
+        <h1>🫧 Bubble Universe</h1>
+        <p>Every collision creates a new world.</p>
+      </div>
+
+      <div style={styles.footer}>
+        BUBBLE SCREENSAVER • REACT ANIMATION
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  container: {
+    width: "100vw",
+    height: "100vh",
+    overflow: "hidden",
+    position: "relative",
+    background:
+      "radial-gradient(circle at center, #202b4a, #080d1d 80%)"
+  },
+
+  canvas: {
+    display: "block",
+    width: "100%",
+    height: "100%"
+  },
+
+  heading: {
+    position: "absolute",
+    top: "25px",
+    width: "100%",
+    textAlign: "center",
+    color: "white",
+    pointerEvents: "none"
+  },
+
+  footer: {
+    position: "absolute",
+    bottom: "20px",
+    width: "100%",
+    textAlign: "center",
+    color: "#94a3b8",
+    fontSize: "11px",
+    letterSpacing: "3px",
+    pointerEvents: "none"
+  }
+};
